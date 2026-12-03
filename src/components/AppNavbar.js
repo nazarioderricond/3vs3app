@@ -36,6 +36,7 @@ export async function renderNavbar() {
         ` : ''}
         
         ${isAdmin() ? `
+          <a href="https://ischitella-3vs3-subbuteo-arcade.ai.studio" target="_blank" rel="noopener noreferrer" class="nav-link">Gioca</a>
           <div class="nav-dropdown desktop-only">
             <button class="nav-link dropdown-toggle">Admin</button>
             <div class="dropdown-menu">
@@ -152,7 +153,7 @@ export async function renderNavbar() {
   }
 
   // Close mobile menu when any nav link is clicked
-  const allNavLinks = nav.querySelectorAll('[data-link]');
+  const allNavLinks = nav.querySelectorAll('[data-link], a.nav-link');
   allNavLinks.forEach(link => {
     link.addEventListener('click', () => {
       if (navMenu) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = '3vs3-ischitella-v4';
+const CACHE_NAME = '3vs3-ischitella-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -43,21 +43,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 1. Supabase API & Non-GET requests: Network First with Cache Fallback
-  if (url.origin.includes('supabase') || event.request.method !== 'GET') {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(event.request))
-    );
+  // 1. Bypass non-HTTP(S), non-GET, cross-origin (including Supabase API/Auth), /api/ routes, and localhost dev requests
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    event.request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1'
+  ) {
     return;
   }
 
@@ -76,7 +70,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           return caches.match('/index.html').then((cachedIndex) => {
-            return cachedIndex || caches.match(event.request);
+            return cachedIndex || caches.match(event.request).then((cachedReq) => cachedReq || Response.error());
           });
         })
     );
@@ -96,7 +90,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => {/* Ignore background network failure */});
+        .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })
